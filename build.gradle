@@ -1,5 +1,7 @@
 plugins {
     id 'org.jetbrains.kotlin.jvm' version '2.3.0'
+    id 'io.qameta.allure' version '3.0.0'
+    id 'java'
 }
 
 group 'org.example.kotlin'
@@ -9,62 +11,57 @@ repositories {
     mavenCentral()
 }
 
-kotlin {
-    jvmToolchain 17
-}
-
-dependencies {
-    // JUnit 5
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
-    // Frontend
-    testImplementation 'com.codeborne:selenide:7.14.0'
-
-    // Backend
-    testImplementation 'com.squareup.retrofit2:retrofit:3.0.0'
-    testImplementation 'com.squareup.retrofit2:converter-gson:3.0.0'
-    testImplementation 'com.google.code.gson:gson:2.13.2'
-
-    // Assert
-    testImplementation 'io.kotest:kotest-assertions-core:6.1.1'
-
-    // Allure 2.x
-    testImplementation 'io.qameta.allure:allure-junit5:2.33.0'
-    testImplementation 'io.qameta.allure:allure-selenide:2.33.0'
-    testImplementation 'io.qameta.allure:allure-okhttp3:2.33.0'
-    testRuntimeOnly 'org.aspectj:aspectjweaver:1.9.22'
+configurations {
+    agent {
+        canBeResolved = true
+        canBeConsumed = true
+    }
 }
 
 test {
-    useJUnitPlatform()
-
-    // JUnit5 теги (Groovy синтаксис)
-    if (System.getProperty('TAGS')) {
-        useJUnitPlatform {
-            def tags = System.getProperty('TAGS').split(',')
+    // jvmArgs = [ "-javaagent:${configurations.agent.singleFile}", "-noverify" ]
+    useJUnitPlatform {
+        def tagsProp = System.getProperty('TAGS')
+        if (tagsProp) {
+            def tags = tagsProp.split(',').collect { it.trim() }.findAll { it }
             includeTags(tags as String[])
         }
     }
-
+    dependsOn 'cleanTest'
     testLogging {
         events 'passed', 'skipped', 'failed'
     }
+    systemProperties(System.getProperties())
+}
 
-    systemProperty 'allure.results.directory', 'build/allure-results'
+def allureVersion = '2.33.0',
+    junitVersion = '5.10.3',
+    platformVersion = '1.10.3',
+    selenideVersion = '7.14.0',
+    retrofit2Version = '3.0.0'
 
-    // AspectJ JavaAgent
-    def aspectjweaver = configurations.testRuntimeClasspath.find {
-        it.name.contains('aspectjweaver')
-    }
-    if (aspectjweaver) {
-        jvmArgs "-javaagent:${aspectjweaver.absolutePath}"
-    }
+allure {
+    version = allureVersion
+}
 
-    // Очистка перед тестами
-    doFirst {
-        delete 'build/allure-results'
-    }
+dependencies {
+    agent 'org.aspectj:aspectjweaver:1.9.22'
+    implementation 'org.aspectj:aspectjweaver:1.9.22'
+
+    implementation "org.junit.jupiter:junit-jupiter:$junitVersion"
+    implementation "org.junit.platform:junit-platform-launcher:$platformVersion"
+
+    implementation 'io.kotest:kotest-assertions-core:6.1.1'
+
+    implementation "com.codeborne:selenide:$selenideVersion"
+
+    implementation "com.squareup.retrofit2:retrofit:$retrofit2Version"
+    implementation 'com.squareup.retrofit2:converter-gson:3.0.0'
+    implementation 'com.google.code.gson:gson:2.13.2'
+
+    implementation "io.qameta.allure:allure-okhttp3:$allureVersion"
+    implementation "io.qameta.allure:allure-junit5:$allureVersion"
+    implementation "io.qameta.allure:allure-selenide:$allureVersion"
 }
 
 compileKotlin {
