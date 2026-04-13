@@ -11,7 +11,7 @@ class AssertExtension {
          * Свой ассерт: строка похожа на номер телефона (достаточно цифр, допустимые символы).
          */
         fun String.shouldBePhoneNumber() {
-            val trimmed = trim()
+            val trimmed = this.trim()
             trimmed.isNotEmpty() shouldBe true
             trimmed.matches(phoneCharsPattern) shouldBe true
             trimmed.count { it.isDigit() } shouldBeGreaterThanOrEqual 10
@@ -21,8 +21,9 @@ class AssertExtension {
          * Свой ассерт: все буквы в строке — в верхнем регистре (цифры и знаки не мешают).
          */
         fun String.shouldBeUpperCaseText() {
-            isNotEmpty() shouldBe true
-            all { !it.isLetter() || it.isUpperCase() } shouldBe true
+            val trimmed = this.trim()
+            trimmed.isNotEmpty() shouldBe true
+            trimmed.all { !it.isLetter() || it.isUpperCase() } shouldBe true
         }
     }
 }
